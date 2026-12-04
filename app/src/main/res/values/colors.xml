@@ -1,0 +1,8 @@
+<resources>
+    <!-- Чёрно-белая палитра -->
+    <color name="ink">#FF000000</color>
+    <color name="paper">#FFFFFFFF</color>
+    <color name="smoke">#FF8C8C8C</color>
+    <color name="graphite">#FF2E2E2E</color>
+    <color name="ic_launcher_background">#FF000000</color>
+</resources>

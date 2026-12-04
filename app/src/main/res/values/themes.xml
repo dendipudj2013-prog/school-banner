@@ -1,0 +1,10 @@
+<resources>
+    <!-- Чёрный «чистый» фон окна; весь остальной вид — Compose в чёрно-белых тонах -->
+    <style name="Theme.SchoolBanner" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:colorPrimary">@color/paper</item>
+        <item name="android:colorAccent">@color/paper</item>
+        <item name="android:statusBarColor">@color/ink</item>
+        <item name="android:navigationBarColor">@color/ink</item>
+    </style>
+</resources>

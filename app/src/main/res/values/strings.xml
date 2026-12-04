@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Школьный баннер</string>
+    <string name="widget_banner">Баннер расписания</string>
+    <string name="widget_daylist">Сегодня (список)</string>
+</resources>
