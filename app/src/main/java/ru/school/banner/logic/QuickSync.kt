@@ -39,21 +39,26 @@ object QuickSync {
         val account: ApiPrefs.SavedAccount,
     )
 
-    /** Авторизация из сохранённого аккаунта + кук WebView; ошибки — понятными словами. */
+    /** Авторизация из сохранённого аккаунта: куки WebView или вручную введённый токен. */
     private suspend fun auth(context: Context): Session {
         val app = context.applicationContext as BannerApp
         val account = ApiPrefs.loadAccount(app)
             ?: throw IllegalStateException(
                 "Сначала один раз открой «Импорт» и войди — потом расписание обновляется само",
             )
+        // Куки считаем только свежие (с валидным токеном), иначе старый aupdtoken
+        // в заголовке Cookie может перебить свежий токен из Authorization.
         val webCookies = withContext(Dispatchers.Main) {
             CookieManager.getInstance().getCookie(ApiPrefs.webBase(app))
+                ?.takeIf { MySchoolApi.tokenFromCookie(it) != null }
         }
         val apiCookies = withContext(Dispatchers.Main) {
             CookieManager.getInstance().getCookie(ApiPrefs.apiBase(app))
+                ?.takeIf { MySchoolApi.tokenFromCookie(it) != null }
         }
         val token = MySchoolApi.tokenFromCookie(webCookies)
             ?: MySchoolApi.tokenFromCookie(apiCookies)
+            ?: ApiPrefs.manualToken(app)
             ?: throw MySchoolException(
                 401,
                 "Вход в «Моя Школа» истёк — открой «Импорт» и перелогинься один раз",

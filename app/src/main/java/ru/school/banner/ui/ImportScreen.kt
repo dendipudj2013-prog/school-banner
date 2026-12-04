@@ -93,6 +93,7 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
     var showRaw by remember { mutableStateOf(false) }
     var clearExisting by remember { mutableStateOf(true) }
     var manualToken by remember { mutableStateOf("") }
+    var manualHost by remember { mutableStateOf("") }
     var debugNote by remember { mutableStateOf<String?>(null) }
     var enrichInfo by remember { mutableStateOf<String?>(null) }
     var chosenStudent by remember { mutableStateOf<ParsedStudent?>(null) }
@@ -123,7 +124,9 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
         try {
             val api = MySchoolApi(tok, ApiPrefs.webBase(context), ApiPrefs.apiBase(context))
             val webCookies = CookieManager.getInstance().getCookie(ApiPrefs.webBase(context))
+                ?.takeIf { MySchoolApi.tokenFromCookie(it) != null }
             val apiCookies = CookieManager.getInstance().getCookie(ApiPrefs.apiBase(context))
+                ?.takeIf { MySchoolApi.tokenFromCookie(it) != null }
             val raw: Any = try {
                 api.profile(webCookies).also { debugNote = "профиль: web" }
             } catch (e: MySchoolException) {
@@ -166,7 +169,9 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
         val from = monday.minusDays(7)
         val to = monday.plusDays(21)
         val webCookies = CookieManager.getInstance().getCookie(ApiPrefs.webBase(context))
+            ?.takeIf { MySchoolApi.tokenFromCookie(it) != null }
         val apiCookies = CookieManager.getInstance().getCookie(ApiPrefs.apiBase(context))
+            ?.takeIf { MySchoolApi.tokenFromCookie(it) != null }
 
         val notes = StringBuilder()
         val root: Any = if (!student.personId.isNullOrBlank()) {
@@ -330,11 +335,25 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                         stage = 1
                     },
                 ) { Text("Очистить сохранённый вход и перелогиниться") }
-                Text("…или вставь токен aupdtoken вручную:", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "…или вставь токен ИЗ ПРИЛОЖЕНИЯ «Моя Школа» (без сайта):\n" +
+                        "1) Открой HTTP Canary, запусти перехват\n" +
+                        "2) В приложении «Моя Школа» открой Расписание (оно подгрузится)\n" +
+                        "3) В Canary найди запросы этого приложения: скопируй адрес (https://api.…) и токен из заголовка Authorization (после «Bearer »)\n" +
+                        "4) Вставь сюда оба значения — виджет будет брать данные из того же места, что и приложение.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedTextField(
+                    value = manualHost,
+                    onValueChange = { manualHost = it },
+                    label = { Text("Адрес API приложения (например, https://api.myschool.mosreg.ru)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
                 OutlinedTextField(
                     value = manualToken,
                     onValueChange = { manualToken = it },
-                    label = { Text("Токен") },
+                    label = { Text("Токен (строка из заголовка Authorization / кука aupdtoken)") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                 )
@@ -345,6 +364,8 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                         if (tok.length < 20) {
                             error = "Это не похоже на токен"
                         } else {
+                            manualHost.trim().takeIf { it.isNotBlank() }?.let { ApiPrefs.setHosts(context, it) }
+                            ApiPrefs.saveManualToken(context, tok)
                             token = tok
                             scope.launch { loadProfile(tok) }
                             stage = 2
@@ -387,8 +408,11 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                                     error = null
                                     try {
                                         // Токен в памяти мог потеряться (выход из приложения),
-                                        // но куки переживают перезапуск — восстанавливаем из них.
-                                        val activeTok = token ?: pollForToken(ApiPrefs.cookieDomains(context))
+                                        // но куки переживают перезапуск — восстанавливаем из них
+                                        // (или из вручную введённого токена).
+                                        val activeTok = token
+                                            ?: pollForToken(ApiPrefs.cookieDomains(context))
+                                            ?: ApiPrefs.manualToken(context)
                                         if (activeTok == null) {
                                             error = "Токен потерян. Ниже — «Войти заново (очистить вход)»."
                                             return@launch
@@ -450,6 +474,7 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                 }
                 TextButton(onClick = {
                     ApiPrefs.clearAuthCookies(context)
+                    ApiPrefs.clearManualToken(context)
                     stage = 0; profile = null; error = null; token = null
                 }) { Text("Другой аккаунт") }
             }

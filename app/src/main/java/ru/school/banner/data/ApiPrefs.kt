@@ -80,6 +80,40 @@ object ApiPrefs {
 
     // ---------- Сохранённый аккаунт ----------
 
+    // ---------- Ручной токен (взят из приложения «Моя Школа») ----------
+
+    private const val KEY_MANUAL_TOKEN = "manual_token"
+
+    fun saveManualToken(ctx: Context, token: String) {
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+            .putString(KEY_MANUAL_TOKEN, token.trim())
+            .apply()
+    }
+
+    fun manualToken(ctx: Context): String? =
+        pref(ctx, KEY_MANUAL_TOKEN).takeIf { it.length > 20 }
+
+    fun clearManualToken(ctx: Context) {
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+            .remove(KEY_MANUAL_TOKEN)
+            .apply()
+    }
+
+    /** Ставит один адрес за оба хоста (веб-API и мобильный API) — как в приложении. */
+    fun setHosts(ctx: Context, host: String) {
+        val h = normalizeHost(host)
+        ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+            .putString(KEY_WEB, h)
+            .putString(KEY_API, h)
+            .apply()
+    }
+
+    fun normalizeHost(s: String): String {
+        var h = s.trim().removeSuffix("/")
+        if (!h.startsWith("http://") && !h.startsWith("https://")) h = "https://$h"
+        return h
+    }
+
     data class SavedAccount(
         val personId: String,
         val userId: Long,
