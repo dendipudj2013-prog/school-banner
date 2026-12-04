@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.Color
 import ru.school.banner.data.ApiPrefs
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Any?) {
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             // Чисто чёрно-белая тема — без акцентных цветов, в любом режиме системы
