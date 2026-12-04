@@ -90,23 +90,14 @@ class DayListWidget : GlanceAppWidget() {
                     .fillMaxSize()
                     .padding(12.dp),
             ) {
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = dayTitle.uppercase(),
-                        style = TextStyle(
-                            color = ColorProvider(C.main),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    )
-                    Text(
-                        text = dateLine,
-                        style = TextStyle(color = ColorProvider(C.dim), fontSize = 12.sp),
-                    )
-                }
+                Text(
+                    text = "${dayTitle.uppercase()} · $dateLine",
+                    style = TextStyle(
+                        color = ColorProvider(C.main),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                )
                 Spacer(GlanceModifier.height(8.dp))
                 if (todayLessons.isEmpty()) {
                     Text(

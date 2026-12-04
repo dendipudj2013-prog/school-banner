@@ -25,7 +25,7 @@ class MySchoolApi(
     val apiBase: String,
 ) {
 
-    private fun get(fullUrl: String, profileId: Long?, role: String?, cookieHeader: String?): Any =
+    private suspend fun get(fullUrl: String, profileId: Long?, role: String?, cookieHeader: String?): Any =
         withContext(Dispatchers.IO) {
             val conn = URL(fullUrl).openConnection() as HttpURLConnection
             try {

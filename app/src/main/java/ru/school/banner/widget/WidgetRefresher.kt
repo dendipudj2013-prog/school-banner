@@ -50,7 +50,9 @@ object WidgetRefresher {
             set(java.util.Calendar.MINUTE, 45)
             set(java.util.Calendar.SECOND, 0)
             set(java.util.Calendar.MILLISECOND, 0)
-            if (calBefore(cal)) add(java.util.Calendar.DAY_OF_MONTH, 1)
+        }
+        if (cal.timeInMillis < System.currentTimeMillis()) {
+            cal.add(java.util.Calendar.DAY_OF_MONTH, 1)
         }
         val intent = Intent(app, BannerWidgetReceiver::class.java).setAction(ACTION_REFRESH)
         val pi = PendingIntent.getBroadcast(
@@ -65,8 +67,6 @@ object WidgetRefresher {
             am.setWindow(AlarmManager.RTC_WAKEUP, cal.timeInMillis, 10 * 60_000L, pi)
         }
     }
-
-    private fun calBefore(cal: java.util.Calendar): Boolean = cal.timeInMillis < System.currentTimeMillis()
 
     fun scheduleNext(context: Context) {
         val app = context.applicationContext
