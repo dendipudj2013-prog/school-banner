@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -38,4 +40,5 @@ jobs:
             Установи этот APK на телефон (разреши «неизвестные источники»).
             Виджеты: «Баннер расписания» и «Сегодня (список)».
           files: app/build/outputs/apk/debug/app-debug.apk
-          overwrite: true
+          overwrite_files: true
+          make_latest: true
