@@ -104,7 +104,13 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
     val clipboard = LocalClipboardManager.current
 
     fun showError(e: Throwable) {
-        error = e.message
+        error = when (e) {
+            is MySchoolException ->
+                if (e.httpCode == 401 || e.httpCode == 403) {
+                    "Вход истёк или не выполнен. Ниже — «Войти заново (очистить вход)»."
+                } else e.message
+            else -> e.message
+        }
         val b = (e as? MySchoolException)?.body
         if (b != null) rawJson = b
     }
@@ -310,6 +316,17 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                 Button(modifier = Modifier.fillMaxWidth(), onClick = { stage = 1 }) {
                     Text("Войти в «Моя Школа»")
                 }
+                OutlinedButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        // Чистим старую/протухшую куку, чтобы повторный вход начался чисто
+                        ApiPrefs.clearAuthCookies(context)
+                        error = null
+                        profile = null
+                        token = null
+                        stage = 1
+                    },
+                ) { Text("Очистить сохранённый вход и перелогиниться") }
                 Text("…или вставь токен aupdtoken вручную:", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(
                     value = manualToken,
@@ -365,7 +382,15 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                                     loading = true
                                     error = null
                                     try {
-                                        val result = loadTimetable(tokRequired(token), st, pr.profileId, pr.role)
+                                        // Токен в памяти мог потеряться (выход из приложения),
+                                        // но куки переживают перезапуск — восстанавливаем из них.
+                                        val activeTok = token ?: pollForToken(ApiPrefs.cookieDomains(context))
+                                        if (activeTok == null) {
+                                            error = "Токен потерян. Ниже — «Войти заново (очистить вход)»."
+                                            return@launch
+                                        }
+                                        token = activeTok
+                                        val result = loadTimetable(activeTok, st, pr.profileId, pr.role)
                                         if (result.isEmpty()) {
                                             error = "Расписание пустое — смотри сырой ответ ниже."
                                         } else {
@@ -419,7 +444,10 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                         }
                     }
                 }
-                TextButton(onClick = { stage = 0; profile = null; error = null }) { Text("Другой аккаунт") }
+                TextButton(onClick = {
+                    ApiPrefs.clearAuthCookies(context)
+                    stage = 0; profile = null; error = null; token = null
+                }) { Text("Другой аккаунт") }
             }
 
             // ---------------- 3: предпросмотр ----------------
@@ -477,15 +505,23 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                             cm.setPrimaryClip(ClipData.newPlainText("Ошибка импорта", msg))
                             Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
                         }) { Text("Копировать ошибку") }
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                // Ключевой выход из цикла: чистим старую куку и открываем чистый вход
+                                ApiPrefs.clearAuthCookies(context)
+                                error = null
+                                profile = null
+                                token = null
+                                stage = 1
+                            },
+                        ) { Text("Войти заново (очистить вход)") }
                     }
                 }
             }
         }
     }
 }
-
-private fun tokRequired(token: String?): String =
-    token ?: throw IllegalStateException("Токен был потерян — войти заново")
 
 /**
  * Экран входа: WebView на личном кабинете «Моя Школа», после входа ловим

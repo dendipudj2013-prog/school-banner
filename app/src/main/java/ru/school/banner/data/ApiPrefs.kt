@@ -65,6 +65,17 @@ object ApiPrefs {
             .apply()
     }
 
+    /**
+     * Полностью чистит кук-хранилище WebView этого приложения, чтобы повторный
+     * вход начался с чистого листа (старая/протухшая aupdtoken не перехватывается).
+     * Косается только кук WebView данного приложения, системные браузеры не трогаем.
+     */
+    fun clearAuthCookies(ctx: Context) {
+        val cm = android.webkit.CookieManager.getInstance()
+        cm.removeAllCookies(null)
+        cm.flush()
+    }
+
     // ---------- Сохранённый аккаунт ----------
 
     data class SavedAccount(
