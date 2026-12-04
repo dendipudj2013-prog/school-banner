@@ -98,6 +98,8 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
     var chosenStudent by remember { mutableStateOf<ParsedStudent?>(null) }
     var chosenProfileId by remember { mutableStateOf<Long?>(null) }
     var chosenRole by remember { mutableStateOf<String?>(null) }
+    // Чистый вход: куки очищены, токен ловим только по новой кук-строке (не из localStorage)
+    var freshStart by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -107,7 +109,7 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
         error = when (e) {
             is MySchoolException ->
                 if (e.httpCode == 401 || e.httpCode == 403) {
-                    "Вход истёк или не выполнен. Ниже — «Войти заново (очистить вход)»."
+                    "Сервер отклонил токен (HTTP ${e.httpCode}). Либо вход истёк, либо адрес API не совпадает с твоим регионом — проверь Настройки → «Адреса платформы». Ниже — «Войти заново (очистить вход)»."
                 } else e.message
             else -> e.message
         }
@@ -313,7 +315,7 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                         "4. Токен хранится только в этом приложении (в куксах WebView).",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Button(modifier = Modifier.fillMaxWidth(), onClick = { stage = 1 }) {
+                Button(modifier = Modifier.fillMaxWidth(), onClick = { freshStart = false; stage = 1 }) {
                     Text("Войти в «Моя Школа»")
                 }
                 OutlinedButton(
@@ -324,6 +326,7 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                         error = null
                         profile = null
                         token = null
+                        freshStart = true
                         stage = 1
                     },
                 ) { Text("Очистить сохранённый вход и перелогиниться") }
@@ -361,6 +364,7 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                         scope.launch { loadProfile(tok) }
                     },
                     onCancel = { stage = 0 },
+                    freshStart = freshStart,
                 )
             }
 
@@ -513,6 +517,7 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                                 error = null
                                 profile = null
                                 token = null
+                                freshStart = true
                                 stage = 1
                             },
                         ) { Text("Войти заново (очистить вход)") }
@@ -529,7 +534,7 @@ fun ImportScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
  * (сайт — SPA, токен может появиться позже загрузки страницы).
  */
 @Composable
-private fun WebViewAuth(context: Context, onToken: (String) -> Unit, onCancel: () -> Unit) {
+private fun WebViewAuth(context: Context, onToken: (String) -> Unit, onCancel: () -> Unit, freshStart: Boolean) {
     BackHandler { onCancel() }
     var finishedCapture by remember { mutableStateOf(false) }
     var webRef by remember { mutableStateOf<WebView?>(null) }
@@ -546,19 +551,24 @@ private fun WebViewAuth(context: Context, onToken: (String) -> Unit, onCancel: (
             )
         }
         Text(
-            "После входа через Госуслуги токен подхватится автоматически; дальше — просто «Готово» не нажимай, всё само.",
+            if (freshStart) {
+                "Сохранённый вход очищен. Пройди вход через Госуслуги до конца — новую куку подхватим автоматически."
+            } else {
+                "После входа через Госуслуги токен подхватится автоматически; дальше — просто «Готово» не нажимай, всё само."
+            },
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
 
-        // Опрос: куки каждую секунду; раз в 2 секунды — JS-хранилища страницы
-        LaunchedEffect(Unit) {
+        // Опрос: куки каждую секунду. Из localStorage страницы добиваем токен
+        // только в обычном режиме — после очистки хранилище может хранить старое значение.
+        LaunchedEffect(Unit, freshStart) {
             var tick = 0
             while (isActive && !finishedCapture) {
                 kotlinx.coroutines.delay(1_000L)
                 tick++
                 var tok = pollForToken(domains)
-                if (tok == null && tick % 2 == 0) {
+                if (tok == null && !freshStart && tick % 2 == 0) {
                     tok = firstTokenCandidate(runHarvest(webRef))
                 }
                 if (tok != null) {

@@ -12,8 +12,10 @@ import ru.school.banner.logic.ParsedStudent
  * - loginUrl — сайт, где пользователь входит через Госуслуги (WebView);
  * - webBase  — веб-API (profile, childrens, eventcalendar);
  * - apiBase  — мобильный API (periods_schedules, lesson_schedule_items).
- * По умолчанию стоит исходный инстанс платформы (МО) — там же, где
- * задокументирован этот API (OctoDiary-py, MIT).
+ * По умолчанию стоит федеральная ГИС «Моя школа» (myschool.edu.ru) — она
+ * обслуживает регионы, у которых нет своего инстанса (Белгородская обл. и др.).
+ * Региональные ТОР (например, Московская область) — подставляй свои адреса
+ * в Настройках.
  */
 object ApiPrefs {
     const val FILE = "banner_prefs"
@@ -37,13 +39,13 @@ object ApiPrefs {
         ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(key, "") ?: ""
 
     fun webBase(ctx: Context): String =
-        pref(ctx, KEY_WEB).ifBlank { "https://authedu.mosreg.ru" }.trim().removeSuffix("/")
+        pref(ctx, KEY_WEB).ifBlank { "https://myschool.edu.ru" }.trim().removeSuffix("/")
 
     fun apiBase(ctx: Context): String =
-        pref(ctx, KEY_API).ifBlank { "https://api.myschool.mosreg.ru" }.trim().removeSuffix("/")
+        pref(ctx, KEY_API).ifBlank { "https://myschool.edu.ru" }.trim().removeSuffix("/")
 
     fun loginUrl(ctx: Context): String =
-        pref(ctx, KEY_LOGIN).ifBlank { "https://myschool.mosreg.ru/" }.trim()
+        pref(ctx, KEY_LOGIN).ifBlank { "https://myschool.edu.ru/" }.trim()
 
     /** Домены WebView, на которых ищем токен-куку (по одному на строку). */
     fun cookieDomains(ctx: Context): List<String> {
