@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +30,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-val MonoColors = MaterialTheme.colorScheme.copy(
+val MonoColors = darkColorScheme(
     primary = Color(0xFFFAFAFA),
     onPrimary = Color(0xFF0E0E0E),
     secondary = Color(0xFF8C8C8C),
